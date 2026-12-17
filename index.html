@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none';">
+<title>QR Code 掃碼測試 V5.0</title>
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",Arial,sans-serif;color:#152e3d;background:#eff3f6;line-height:1.5;font-size:17px;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{max-width:680px;padding:24px 16px calc(30px + env(safe-area-inset-bottom));margin:auto}
+header{padding:4px 2px 16px}h1{font-size:27px;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}header p{margin:0;color:#506675;font-size:15px}
+section{background:white;border:1px solid #d8e3e9;border-radius:17px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px #18394b08}h2{font-size:19px;margin:0 0 12px}
+.viewport{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;background:#102b3a;border-radius:12px;color:#d4e2ea}
+video{width:100%;height:100%;object-fit:contain;display:none;position:absolute;inset:0}.viewport.active video{display:block}.viewport.active .placeholder{display:none}
+.placeholder{padding:20px;text-align:center;font-size:17px}.reticle{position:absolute;width:56%;aspect-ratio:1;border:2px solid #87e5d4;border-radius:13px;pointer-events:none;display:none}.active .reticle{display:block}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.buttons.one{grid-template-columns:1fr}
+button,label.file{font:inherit;font-weight:650;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:11px;border:1px solid #cbd9e0;padding:10px;color:#203e4f;background:#f4f8fa;cursor:pointer;touch-action:manipulation}
+button.primary{color:white;border-color:#087965;background:#087965}button:disabled{opacity:.45;cursor:default}button:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid #2d8bda;outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.status{margin:12px 0 0;color:#405969;font-size:16px;overflow-wrap:anywhere}.status.good{color:#087965}.status.bad{color:#a93424}#value{min-height:55px;margin:8px 0 0;padding:12px;border:1px solid #d8e3e9;border-radius:10px;background:#f5f9fb;font:600 18px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+#preview{max-width:100%;max-height:300px;display:block;margin:12px auto 0;border-radius:8px}#preview[hidden]{display:none}
+#sample{width:168px;height:168px;image-rendering:pixelated;display:block;margin:12px auto;background:#fff}
+small{display:block;font-size:14px;color:#536a77}details summary{font-weight:650;cursor:pointer}dl{margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:14px}dt{color:#627987}dd{margin:0;overflow-wrap:anywhere}
+.foot{font-size:14px;color:#536a77;text-align:center;margin:4px 0}canvas#work{display:none}
+@media(max-width:360px){main{padding:16px 10px}section{padding:12px}h1{font-size:24px}}
+</style>
+</head>
+<body><main>
+<header><h1>QR Code 掃碼測試</h1><p>V5.0 · 獨立相機測試</p></header>
+<section aria-labelledby="live-title"><h2 id="live-title">即時相機</h2>
+<div id="viewport" class="viewport"><video id="video" autoplay muted playsinline webkit-playsinline aria-label="相機畫面"></video><div class="placeholder">按「啟動相機」<br>將 QR Code 對準畫面中央</div><div class="reticle"></div></div>
+<div class="buttons"><button class="primary" id="start" type="button">啟動相機</button><button id="stop" type="button" disabled>停止相機</button></div>
+<p class="status" id="status" role="status" aria-live="polite">尚未啟動。建議使用 Safari 直接開啟本頁。</p></section>
+<section><h2>辨識結果</h2><div id="value" aria-live="polite">等待掃碼</div><div class="buttons"><button id="copy" disabled type="button">複製結果</button><button id="clear" type="button">清除結果</button></div></section>
+<section><h2>照片辨識</h2><small>若即時相機未成功，請用拍照或選擇相簿交叉驗證。</small><div class="buttons"><label class="file">拍照<input id="photo" type="file" accept="image/*" capture="environment"></label><label class="file">選擇相簿<input id="album" type="file" accept="image/*"></label></div><img id="preview" hidden alt="選取的測試照片"><p id="photoStatus" class="status" role="status"></p></section>
+<section><h2>標準 QR 測試</h2><canvas id="sample" width="232" height="232" aria-label="標準測試 QR Code，內容 QR-TEST-001"></canvas><small style="text-align:center">預期內容：QR-TEST-001<br>可用另一支手機或列印此碼交叉驗證。</small><div class="buttons one"><button id="self" type="button">執行解碼自我測試</button></div><p id="selfStatus" class="status" role="status"></p></section>
+<section><details><summary>技術診斷</summary><dl><dt>安全 HTTPS</dt><dd id="https"></dd><dt>獨立頁面</dt><dd id="topLevel"></dd><dt>相機 API</dt><dd id="api"></dd><dt>解碼引擎</dt><dd id="decoder"></dd><dt>相機解析度</dt><dd id="resolution">—</dd><dt>已分析畫面</dt><dd id="frames">0</dd><dt>最後錯誤</dt><dd id="error">—</dd></dl></details></section>
+<p class="foot">測試內容於瀏覽器本機解碼，不上傳相片或辨識結果。</p><canvas id="work"></canvas>
+</main>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const video=$('video'), work=$('work'), ctx=work.getContext('2d',{willReadFrequently:true});
+const sample=$('sample'), sctx=sample.getContext('2d',{willReadFrequently:true});
+const testMatrix=['111111100010001111111','100000101100101000001','101110100111101011101','101110100100001011101','101110101111101011101','100000100111001000001','111111101010101111111','000000000110000000000','101010100000100010010','111001000011000100100','000011101001001010010','010011000011110101111','000110101011001010000','000000001000001100010','111111100110100010110','100000100000001101100','101110101110101010011','101110100101010000010','101110101001011010101','100000100011110111111','111111101111011000001'];
+let stream=null,timer=null,epoch=0,photoEpoch=0,frameCount=0,result='',previewUrl='',starting=false;
+const say=(id,message,type='')=>{const el=$(id);el.textContent=message;el.className='status'+(type?' '+type:'')};
+const decoderReady=()=>typeof window.jsQR==='function';
+const secure=window.isSecureContext===true, topLevel=window.self===window.top, cameraAPI=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+$('https').textContent=secure?'是':'否';
+$('topLevel').textContent=topLevel?'是':'否（嵌入頁）';
+$('api').textContent=cameraAPI?'支援':'不支援';
+$('decoder').textContent=decoderReady()?'jsQR 1.4.0 已載入':'載入失敗';
+sctx.fillStyle='#fff';sctx.fillRect(0,0,232,232);sctx.fillStyle='#000';testMatrix.forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==='1')sctx.fillRect((x+4)*8,(y+4)*8,8,8)}));
+function writeResult(text,source){result=String(text);$('value').textContent=result||'(空白 QR 內容)';$('copy').disabled=!result;say('status','辨識成功 · '+source,'good');}
+function stopCamera(message){epoch++;starting=false;clearTimeout(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;$('viewport').classList.remove('active');$('start').disabled=false;$('stop').disabled=true;if(message)say('status',message)}
+function failCamera(e){const name=e&&e.name||'Error';$('error').textContent=name+': '+(e&&e.message||'');let hints={NotAllowedError:'相機權限被拒絕或尚未授權。請在 Safari 網站設定允許相機後重試。',NotFoundError:'找不到相機。',NotReadableError:'相機無法使用，請關閉其他正在使用相機的 App 再試。',OverconstrainedError:'相機不支援要求的設定。',SecurityError:'瀏覽器安全限制阻擋相機。'};stopCamera();say('status',hints[name]||'相機啟動失敗：'+name,'bad')}
+function scanCanvas(source,sx,sy,sw,sh,maxSide){
+ if(!decoderReady()||sw<2||sh<2)return null;
+ const scale=Math.min(1,maxSide/Math.max(sw,sh));work.width=Math.max(1,Math.round(sw*scale));work.height=Math.max(1,Math.round(sh*scale));ctx.drawImage(source,sx,sy,sw,sh,0,0,work.width,work.height);
+ const data=ctx.getImageData(0,0,work.width,work.height);return window.jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
+}
+function tick(token){
+ if(token!==epoch||!stream)return;
+ try{if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){
+ const w=video.videoWidth,h=video.videoHeight;$('resolution').textContent=w+' × '+h;frameCount++;$('frames').textContent=String(frameCount);
+ let hit=scanCanvas(video,0,0,w,h,800);
+ if(!hit&&frameCount%3===0){let d=Math.floor(Math.min(w,h)*.82);hit=scanCanvas(video,Math.floor((w-d)/2),Math.floor((h-d)/2),d,d,950)}
+ if(hit){stopCamera();writeResult(hit.data,'即時相機');return}
+ }}catch(e){$('error').textContent=e.name+': '+e.message;say('status','畫面解碼失敗：'+e.name,'bad');stopCamera();return}
+ timer=setTimeout(()=>tick(token),120);
+}
+$('start').addEventListener('click',async()=>{
+ if(starting||stream)return;
+ if(!decoderReady()){say('status','解碼引擎尚未載入，請重新整理網頁並確認網路。','bad');return}
+ if(!secure||!topLevel||!cameraAPI){say('status','請使用 Safari 直接開啟 HTTPS 測試頁（不要在 App 內嵌視窗開啟）。','bad');return}
+ const token=++epoch;photoEpoch++;starting=true;frameCount=0;$('frames').textContent='0';$('resolution').textContent='—';$('error').textContent='—';$('start').disabled=true;$('stop').disabled=false;say('status','正在要求相機權限…');
+ let candidate;
+ try {
+  try{candidate=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){if(e.name!=='OverconstrainedError')throw e;candidate=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}
+  if(token!==epoch){candidate.getTracks().forEach(t=>t.stop());return}
+  stream=candidate;video.srcObject=stream;video.muted=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+  await video.play();if(token!==epoch)return;starting=false;$('viewport').classList.add('active');say('status','相機已啟動，請將 QR Code 對準中央，保持清晰並稍微移動距離。');
+  stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(token===epoch)stopCamera('相機已中斷，請重新啟動。')}));
+  tick(token);
+ }catch(e){if(token===epoch)failCamera(e);else if(candidate)candidate.getTracks().forEach(t=>t.stop())}
+});
+$('stop').addEventListener('click',()=>stopCamera('相機已停止。'));
+$('clear').addEventListener('click',()=>{photoEpoch++;result='';$('value').textContent='等待掃碼';$('copy').disabled=true;if(!stream&&!starting)say('status','等待掃碼。');});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result);say('status','結果已複製。','good')}catch(e){say('status','請長按辨識結果，手動選取並複製。')}});
+
+function loadImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('照片格式無法讀取'));img.src=src})}
+async function scanPhoto(file,source){
+ if(!file)return;stopCamera('已切換至照片辨識。');const token=++photoEpoch;
+ if(!decoderReady()){say('photoStatus','解碼引擎未載入，請重新整理。','bad');return}
+ if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(file);const url=previewUrl;
+ $('preview').src=url;$('preview').hidden=false;say('photoStatus','分析照片中…');
+ await new Promise(resolve=>setTimeout(resolve,30));
+ try{const img=await loadImage(url);if(token!==photoEpoch)return;
+ const w=img.naturalWidth,h=img.naturalHeight;let hit=null;
+ for(const size of [900,1500,2200]){hit=scanCanvas(img,0,0,w,h,size);if(hit)break;}
+ if(!hit){for(const ratio of [.75,.5]){let sw=Math.floor(w*ratio),sh=Math.floor(h*ratio);for(const px of [0,.5,1]){for(const py of [0,.5,1]){hit=scanCanvas(img,Math.floor((w-sw)*px),Math.floor((h-sh)*py),sw,sh,1300);if(hit)break}if(hit)break}if(hit)break}}
+ if(token!==photoEpoch)return;
+ if(hit){writeResult(hit.data,source);say('photoStatus','辨識成功 · '+w+' × '+h,'good')}
+ else say('photoStatus','未發現可讀取的 QR Code（'+w+' × '+h+'）。請確認對焦、光線及碼的完整性。','bad');
+ }catch(e){if(token===photoEpoch){$('error').textContent=e.name+': '+e.message;say('photoStatus','照片讀取或解碼失敗：'+e.message,'bad')}}
+}
+for(const [id,name] of [['photo','拍照'],['album','相簿']])$(id).addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];e.target.value='';scanPhoto(file,name)});
+$('self').addEventListener('click',()=>{if(!decoderReady()){say('selfStatus','FAIL：解碼引擎載入失敗。','bad');return}
+ stopCamera();photoEpoch++;try{const data=sctx.getImageData(0,0,sample.width,sample.height),hit=window.jsQR(data.data,data.width,data.height,{inversionAttempts:'attemptBoth'});
+ if(hit&&hit.data==='QR-TEST-001'){writeResult(hit.data,'標準 QR 自我測試');say('selfStatus','PASS：解碼引擎正常（不代表相機已通過）。','good')}
+ else say('selfStatus','FAIL：未能正確解碼標準樣本。','bad')}catch(e){say('selfStatus','FAIL：'+e.message,'bad')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(stream||starting))stopCamera('切換頁面後相機已停止，請重新啟動。')});
+window.addEventListener('pagehide',()=>{stopCamera();photoEpoch++;if(previewUrl)URL.revokeObjectURL(previewUrl)});
+if(!decoderReady())say('status','解碼引擎載入失敗，請檢查網路並重新整理。','bad');
+});
+</script></body></html>
+
